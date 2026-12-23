@@ -15,3 +15,4 @@ Open index.html in a browser.
 - Realism details: asphalt texture, lane arrows, curb stripes, manholes, drifting clouds, ACES tone mapping.
 - LED brand ads (Hisora / Deen Er Pothe / LLMPool / Doivo) moved from road gantry to a Dhaka-style rooftop LED display: steel frame, support columns, back-stays, catwalk and blinking border on the building beside Bijoy Sarani. Project banner stays on the road gantry.
 - LED ads are now a Piccadilly Circus-style curved LED screen wrapping the building corner beside Bijoy Sarani (convex cylinder segment, trim rails, mounting brackets, blinking border bulbs), rotating Hisora / Deen Er Pothe / LLMPool / Doivo. Project banner stays on the road gantry.
+- Project banner team members: Md Ayub Mondol (Roll: 242-0006-028) and Md Murad Hasan (Roll: 243-0283-028), under a TEAM MEMBERS label.

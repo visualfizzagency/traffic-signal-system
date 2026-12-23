@@ -171,9 +171,14 @@ g.textAlign='center';
 g.fillStyle='#fde68a';g.font='800 40px sans-serif';g.fillText('● LED DISPLAY  •  BIJOY SARANI, DHAKA',1120,66);
 g.fillStyle='#fff';g.font='900 116px sans-serif';g.shadowColor='rgba(0,0,0,.45)';g.shadowBlur=14;
 g.fillText('3D Smart Traffic Project',1120,182);g.shadowBlur=0;
-g.fillStyle='#facc15';g.font='900 82px sans-serif';g.fillText('Md Ayub Mondol',1120,282);
-g.fillStyle='#fff';g.font='800 66px sans-serif';g.fillText('Roll: 242-0006-028',1120,372);
-g.fillStyle='#bae6fd';g.font='800 62px sans-serif';g.fillText('CSI421 Computer Graphics Fall 26',1120,456);
+// two team members side by side: Ayub first, then Murad
+g.fillStyle='#bae6fd';g.font='900 44px sans-serif';g.fillText('— TEAM MEMBERS —',1120,240);
+g.fillStyle='rgba(255,255,255,.35)';g.fillRect(1118,262,4,122);
+g.fillStyle='#facc15';g.font='900 74px sans-serif';
+g.fillText('Md Ayub Mondol',700,322);g.fillText('Md Murad Hasan',1540,322);
+g.fillStyle='#fff';g.font='800 58px sans-serif';
+g.fillText('Roll: 242-0006-028',700,390);g.fillText('Roll: 243-0283-028',1540,390);
+g.fillStyle='#bae6fd';g.font='800 58px sans-serif';g.fillText('CSI421 Computer Graphics Fall 26',1120,458);
 const ux=1120-430+((t*260)%860);g.fillStyle='#facc15';g.fillRect(ux,202,120,8);
 shine(g,w,h,t);led1.t.needsUpdate=true}
 const adLogos={};for(const n of['hisora','deen','llmpool','doivo']){const im=new Image();im.src=`assets/${n}-logo.${n==='doivo'?'svg':'png'}`;adLogos[n]=im}
