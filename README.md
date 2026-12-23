@@ -13,3 +13,4 @@ Open index.html in a browser.
 - Realistic MRT-6 style metro: 6 stainless cars, green/red stripe, windows, plug doors, roof AC, bogies, pantograph, destination display, double-track viaduct with parapets, rails, sleepers and catenary.
 - Big banner gantry over Bijoy Sarani + corner billboard with blinking border lights.
 - Realism details: asphalt texture, lane arrows, curb stripes, manholes, drifting clouds, ACES tone mapping.
+- LED brand ads (Hisora / Deen Er Pothe / LLMPool / Doivo) moved from road gantry to a Dhaka-style rooftop LED display: steel frame, support columns, back-stays, catwalk and blinking border on the building beside Bijoy Sarani. Project banner stays on the road gantry.
