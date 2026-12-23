@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>বিজয় সরণি — Smart Traffic & CCTV Challan</title>
+<title>3D Smart Traffic Project — Md Ayub Mondol</title>
 <style>*{box-sizing:border-box}body{margin:0;overflow:hidden;font-family:system-ui,'Noto Sans Bengali',sans-serif;background:#0b1220;color:#fff}
 .panel{position:fixed;background:rgba(8,15,30,.84);backdrop-filter:blur(10px);border:1px solid #ffffff2a;border-radius:16px;padding:14px;box-shadow:0 12px 40px #0007;z-index:5}
 #hud{top:14px;left:14px;width:330px;max-width:calc(100vw - 28px)}#hud h1{font-size:20px;margin:0}#hud p{margin:4px 0 10px;color:#bcd0ee;font-size:13px}
@@ -23,7 +23,7 @@ button{border:0;border-radius:10px;padding:9px 11px;background:#2563eb;color:#ff
 <div class="row"><button id="pauseBtn">Pause</button><button class="alt" id="camBtn">Camera: Orbit</button><button class="alt" id="nightBtn">Night</button><button class="warn" id="rogueBtn">Violation Demo</button></div>
 <div class="cctvRow"><span>📷 CCTV:</span><button data-cctv="0" class="active">01</button><button data-cctv="1">02</button><button data-cctv="2">03</button><button data-cctv="3">04</button></div>
 <label style="display:block;margin-top:10px">Traffic density<input id="density" type="range" min="1" max="10" value="5"></label>
-<p>Drag = ঘোরান • Scroll = zoom • Keys 1–4 = CCTV switch<br>লাল বাতিতে গাড়ি stop line-এ থামে। কেউ ভাঙলে CCTV flash + auto মামলা।</p></section>
+<p>Drag = ঘোরান • Scroll = zoom • Keys 1–4 = CCTV switch<br>লাল বাতিতে গাড়ি stop line-এ থামে। কেউ ভাঙলে CCTV flash + auto মামলা।<br>LED 1: Project banner • LED 2: Hisora → Deen Er Pothe → LLMPool → Doivo ads</p></section>
 <aside class="panel" id="challans"><h2>📷 CCTV Auto Challan / মামলা</h2><div id="ticketList"><div class="empty">এখনো মামলা হয়নি। লাল বাতি বা জেব্রা ক্রসিং ভাঙলেই auto challan আসবে।</div></div></aside>
 <div id="cctvLabel"><i>● REC</i> CCTV-01 • BIJOY SARANI</div><div id="toast"></div>
 <script type="module">
@@ -34,8 +34,8 @@ renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.autoClear=false;
 document.body.appendChild(renderer.domElement);
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9fc7e8);scene.fog=new THREE.Fog(0x9fc7e8,95,250);
-const camera=new THREE.PerspectiveCamera(50,innerWidth/innerHeight,.1,500);camera.position.set(42,38,52);
-const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,2,0);controls.maxPolarAngle=Math.PI*.49;controls.enableDamping=true;
+const camera=new THREE.PerspectiveCamera(50,innerWidth/innerHeight,.1,500);camera.position.set(-6,36,76);
+const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(2,4,-12);controls.maxPolarAngle=Math.PI*.49;controls.enableDamping=true;
 const cctvCam=new THREE.PerspectiveCamera(55,16/9,.1,300);
 const cctvViews=[{pos:[15,16,15],look:[-7,0,-9]},{pos:[-15,16,-15],look:[5,0,11]},
 {pos:[-15,16,15],look:[9,0,-5]},{pos:[15,16,-15],look:[-9,0,5]}];
@@ -152,33 +152,76 @@ sign('বিজয় সরণি','BIJOY SARANI',-13,6.4,-19,Math.PI/5);
 sign('ফার্মগেট →','শাহবাগ →',12,6.2,21,Math.PI+Math.PI/6);
 sign('← মহাখালী','তেজগাঁও →',-21,6.2,13,Math.PI/2,'#1e40af');
 sign('সিসি ক্যামেরা','লাল বাতি ভাঙলে মামলা',19,5.6,-15,-Math.PI/3,'#991b1b');
-// Big banner gantry over Bijoy Sarani + corner billboard
+// LED displays: 1) project banner gantry  2) rotating brand ads billboard
 const bannerLights=[];
-function bannerTex(){const c=document.createElement('canvas');c.width=2048;c.height=384;const g=c.getContext('2d');
-const gr=g.createLinearGradient(0,0,2048,0);gr.addColorStop(0,'#065f46');gr.addColorStop(.55,'#0f7a3d');gr.addColorStop(1,'#991b1b');
-g.fillStyle=gr;g.fillRect(0,0,2048,384);g.strokeStyle='#facc15';g.lineWidth=14;g.strokeRect(14,14,2020,356);
-g.fillStyle='rgba(255,255,255,.14)';for(let x=0;x<2048;x+=46)for(let y=0;y<384;y+=46){g.beginPath();g.arc(x+12,y+12,4,0,7);g.fill()}
-g.textAlign='center';g.fillStyle='#fff';g.font='900 118px "Noto Sans Bengali",sans-serif';
-g.fillText('বিজয় সরণি স্মার্ট ট্রাফিক',1024,150);
-g.fillStyle='#fde68a';g.font='800 66px "Noto Sans Bengali",sans-serif';
-g.fillText('লাল বাতি মানুন • জেব্রা ক্রসিং ব্যবহার করুন • CCTV নজরদারিতে আছে',1024,262);
-g.fillStyle='#fff';g.font='700 44px sans-serif';g.fillText('SMART TRAFFIC  •  AUTO CHALLAN  •  DHAKA',1024,336);
-const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t}
-{const bt=bannerTex();
-for(const sx of[-1,1]){cyl(.22,.3,10.6,M.pole,sx*10.6,5.3,-27);box(1.6,.5,1.6,M.concrete,sx*10.6,.25,-27)}
-box(22.4,.45,.45,M.pole,0,10.45,-27);box(22.4,.3,.3,M.pole,0,6.9,-27);
-for(let x=-10;x<=10;x+=2.5){const d=box(.14,3.7,.14,M.pole,x,8.65,-27);d.rotation.z=(Math.round(x*2)%2?1:-1)*.5}
-const banner=new THREE.Mesh(new THREE.PlaneGeometry(20.5,3.35),
-new THREE.MeshBasicMaterial({map:bt,side:THREE.DoubleSide}));
-banner.position.set(0,8.65,-26.68);scene.add(banner);
+function ledCanvas(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return{c,g:c.getContext('2d'),t}}
+const led1=ledCanvas(2048,512),led2=ledCanvas(1536,512);
+function ledDots(g,w,h){g.fillStyle='rgba(255,255,255,.07)';for(let x=10;x<w;x+=22)for(let y=10;y<h;y+=22){g.beginPath();g.arc(x,y,2.2,0,7);g.fill()}}
+function shine(g,w,h,t){const x=((t*.14)%1.4-.2)*w;const gr=g.createLinearGradient(x-260,0,x+260,0);gr.addColorStop(0,'rgba(255,255,255,0)');gr.addColorStop(.5,'rgba(255,255,255,.16)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,w,h)}
+function drawProjectLED(t){const g=led1.g,w=2048,h=512;
+const gr=g.createLinearGradient(0,0,w,h);gr.addColorStop(0,'#04182e');gr.addColorStop(.55,'#065f46');gr.addColorStop(1,'#7f1d1d');g.fillStyle=gr;g.fillRect(0,0,w,h);
+for(let i=0;i<5;i++){g.strokeStyle=`rgba(250,204,21,${.10+.05*Math.sin(t*2+i)})`;g.lineWidth=3;g.beginPath();g.arc(1840,70,70+i*52+Math.sin(t*1.6+i)*8,0,7);g.stroke()}
+ledDots(g,w,h);
+g.strokeStyle='#facc15';g.lineWidth=10+Math.sin(t*3)*2;g.strokeRect(16,16,w-32,h-32);
+// animated traffic light, left
+g.fillStyle='rgba(0,0,0,.55)';g.beginPath();g.roundRect(72,58,150,396,42);g.fill();g.strokeStyle='rgba(255,255,255,.5)';g.lineWidth=4;g.stroke();
+[['#ef4444',140],['#f59e0b',256],['#22c55e',372]].forEach(([col,y],i)=>{const on=Math.floor(t*1.4)%3===i;
+g.globalAlpha=on?1:.22;g.fillStyle=col;g.shadowColor=col;g.shadowBlur=on?46:0;g.beginPath();g.arc(147,y,47,0,7);g.fill();g.globalAlpha=1;g.shadowBlur=0});
+g.textAlign='center';
+g.fillStyle='#fde68a';g.font='800 40px sans-serif';g.fillText('● LED DISPLAY  •  BIJOY SARANI, DHAKA',1120,66);
+g.fillStyle='#fff';g.font='900 116px sans-serif';g.shadowColor='rgba(0,0,0,.45)';g.shadowBlur=14;
+g.fillText('3D Smart Traffic Project',1120,182);g.shadowBlur=0;
+g.fillStyle='#facc15';g.font='900 82px sans-serif';g.fillText('Md Ayub Mondol',1120,282);
+g.fillStyle='#fff';g.font='800 66px sans-serif';g.fillText('Roll: 242-0006-028',1120,372);
+g.fillStyle='#bae6fd';g.font='800 62px sans-serif';g.fillText('CSI421 Computer Graphics Fall 26',1120,456);
+const ux=1120-430+((t*260)%860);g.fillStyle='#facc15';g.fillRect(ux,202,120,8);
+shine(g,w,h,t);led1.t.needsUpdate=true}
+const adLogos={};for(const n of['hisora','deen','llmpool','doivo']){const im=new Image();im.src=`assets/${n}-logo.${n==='doivo'?'svg':'png'}`;adLogos[n]=im}
+const ads=[
+{key:'hisora',name:'Hisora',c1:'#022c22',c2:'#059669',accent:'#6ee7b7',card:'#ffffff',lines:['No account needed.','Just start.'],sub:'Free expense tracker with guest mode'},
+{key:'deen',name:'Deen Er Pothe',c1:'#052e22',c2:'#92600a',accent:'#fde68a',card:null,lines:['Quran • Hadith','Prayer times & dua'],sub:'deenerpothe.org — fully ad-free'},
+{key:'llmpool',name:'LLMPool',c1:'#11113a',c2:'#2563eb',accent:'#93c5fd',card:null,lines:['Free LLM router','for your desktop'],sub:'Windows • macOS • Linux'},
+{key:'doivo',name:'Doivo',c1:'#2a0a52',c2:'#6D28D9',accent:'#c4b5fd',card:null,lines:['Free AI agent','No key. No card.'],sub:'doivoai.com — just start creating'}];
+function drawAd(g,ad,t,alpha,slide){const w=1536,h=512;g.save();g.globalAlpha=alpha;g.translate(slide,0);
+const gr=g.createLinearGradient(0,0,w,h);gr.addColorStop(0,ad.c1);gr.addColorStop(1,ad.c2);g.fillStyle=gr;g.fillRect(-80,0,w+160,h);
+for(let i=0;i<6;i++){g.fillStyle='rgba(255,255,255,.08)';g.beginPath();g.arc(1320-i*90+Math.sin(t*1.3+i)*24,60+i*74,44+i*17,0,7);g.fill()}
+ledDots(g,w,h);
+// logo card
+if(ad.card){g.fillStyle=ad.card;g.beginPath();g.roundRect(58,92,560,300,34);g.fill()}
+else{g.fillStyle='rgba(255,255,255,.10)';g.beginPath();g.roundRect(58,92,560,300,34);g.fill();g.strokeStyle='rgba(255,255,255,.35)';g.lineWidth=3;g.stroke()}
+const im=adLogos[ad.key];
+if(im.complete&&im.naturalWidth){const bw=500,bh=240,sc=Math.min(bw/im.naturalWidth,bh/im.naturalHeight),dw=im.naturalWidth*sc,dh=im.naturalHeight*sc;
+g.drawImage(im,338-dw/2,242-dh/2+Math.sin(t*2.2)*5,dw,dh)}
+else{g.fillStyle='#fff';g.font='900 76px sans-serif';g.textAlign='center';g.fillText(ad.name,338,268)}
+g.textAlign='left';g.fillStyle=ad.accent;g.font='900 44px sans-serif';g.fillText(ad.name.toUpperCase(),680,128);
+g.fillStyle='#fff';g.font='900 82px sans-serif';
+ad.lines.forEach((ln,i)=>g.fillText(ln,676,226+i*96));
+g.fillStyle='rgba(255,255,255,.88)';g.font='700 43px sans-serif';g.fillText(ad.sub,680,438);
+g.fillStyle='rgba(0,0,0,.55)';g.beginPath();g.roundRect(1402,30,104,52,26);g.fill();
+g.fillStyle='#fff';g.font='900 34px sans-serif';g.textAlign='center';g.fillText('AD',1454,67);
+shine(g,w,h,t);g.restore()}
+function drawAdsLED(t){const g=led2.g,w=1536,h=512,dur=4.5,idx=Math.floor(t/dur)%ads.length,local=(t%dur)/dur;
+g.clearRect(0,0,w,h);drawAd(g,ads[idx],t,1,0);
+if(local>.86){const k=(local-.86)/.14;drawAd(g,ads[(idx+1)%ads.length],t,k,(1-k)*180)}
+g.fillStyle='rgba(255,255,255,.28)';g.fillRect(0,h-14,w,14);
+g.fillStyle='#facc15';g.fillRect(0,h-14,w*local,14);
+ads.forEach((a,i)=>{g.fillStyle=i===idx?'#facc15':'rgba(255,255,255,.45)';g.beginPath();g.arc(w/2-54+i*36,h-42,i===idx?10:7,0,7);g.fill()});
+led2.t.needsUpdate=true}
+drawProjectLED(0);drawAdsLED(0);
+{for(const sx of[-1,1]){cyl(.24,.34,12.2,M.pole,sx*10.9,6.1,28);box(1.7,.5,1.7,M.concrete,sx*10.9,.25,28)}
+box(23,.5,.5,M.pole,0,11.35,28);box(23,.32,.32,M.pole,0,6.15,28);
+box(21.6,5.5,.35,M.dark,0,8.75,27.95);
+const banner=new THREE.Mesh(new THREE.PlaneGeometry(20.9,4.95),
+new THREE.MeshBasicMaterial({map:led1.t,side:THREE.DoubleSide}));
+banner.position.set(0,8.75,28.18);scene.add(banner);
 for(let x=-9.6;x<=9.6;x+=1.6){const lm=new THREE.MeshStandardMaterial({color:0x442200,emissive:0xfacc15,emissiveIntensity:1.6});
-const bulb=new THREE.Mesh(new THREE.SphereGeometry(.13,10,8),lm);bulb.position.set(x,10.55,-26.6);scene.add(bulb);bannerLights.push(lm)}
-const bb=new THREE.Group();bb.position.set(-20,0,-34);bb.rotation.y=.38;scene.add(bb);
-cyl(.3,.42,11,M.pole,-4,5.5,0,bb);cyl(.3,.42,11,M.pole,4,5.5,0,bb);
-box(15.4,5.4,.45,M.dark,0,13.4,0,bb);
-const face=new THREE.Mesh(new THREE.PlaneGeometry(14.8,4.9),new THREE.MeshBasicMaterial({map:bt}));
-face.position.set(0,13.4,.26);bb.add(face);
-box(15.4,.35,1.1,M.dark,0,16.35,.4,bb)}
+const bulb=new THREE.Mesh(new THREE.SphereGeometry(.13,10,8),lm);bulb.position.set(x,11.65,28.3);scene.add(bulb);bannerLights.push(lm)}
+// LED 2 gantry over north approach — rotating brand ads, visible down the road
+for(const sx of[-1,1]){cyl(.24,.34,13.6,M.pole,sx*10.9,6.8,-28);box(1.7,.5,1.7,M.concrete,sx*10.9,.25,-28)}
+box(23,.5,.5,M.pole,0,13.3,-28);box(23,.32,.32,M.pole,0,6.7,-28);
+box(21.6,6.9,.35,M.dark,0,10,-28.05);
+const face=new THREE.Mesh(new THREE.PlaneGeometry(20.9,6.2),new THREE.MeshBasicMaterial({map:led2.t,side:THREE.DoubleSide}));
+face.position.set(0,10,-27.82);scene.add(face)}
 // Clouds drifting
 const clouds=[];
 for(let i=0;i<7;i++){const cl=new THREE.Group();
@@ -311,7 +354,7 @@ const hd=new THREE.Mesh(new THREE.SphereGeometry(.24,12,10),std(0x9a6b4f));hd.po
 box(.18,.65,.18,M.dark,-.14,.35,0,g);box(.18,.65,.18,M.dark,.14,.35,0,g);scene.add(g);
 const side=Math.random()<.5?1:-1;
 peds.push({g,x:-side*11,z:12.2+Math.random()*2-1,vx:side*(1.6+Math.random()),leg:Math.random()*6})}
-const clock=new THREE.Clock();let elapsed=0;
+const clock=new THREE.Clock();let elapsed=0,_ledFrame=0;
 let _frames=0;const _shot=new URLSearchParams(location.search).has('shot');
 function tick(){if(_shot&&++_frames>25)return;requestAnimationFrame(tick);const dt=Math.min(clock.getDelta(),.05);
 if(!paused){elapsed+=dt;phaseT-=dt;
@@ -326,6 +369,7 @@ cctvHeads.forEach((c,i)=>{c.head.rotation.y=c.baseYaw+Math.sin(elapsed*.5+i*1.7)
 c.led.material.emissive.set(i===activeCctv?0x22ff66:0xff0000);
 c.led.material.emissiveIntensity=Math.sin(elapsed*4+i)>0?2.6:.25});
 bannerLights.forEach((lm,i)=>lm.emissiveIntensity=(Math.sin(elapsed*3+i*.9)>0?2.2:.35));
+if((_ledFrame++%2)===0){drawProjectLED(elapsed);drawAdsLED(elapsed)}
 clouds.forEach((cl,i)=>{cl.position.x+=dt*(.7+i*.12);if(cl.position.x>115)cl.position.x=-115});
 let waiting=0;
 for(let i=cars.length-1;i>=0;i--){const c=cars[i],a=c.a,light=a.axis==='NS'?p.ns:p.ew;
@@ -373,7 +417,7 @@ t.textContent='⚠️ একটি গাড়ি লাল বাতি ভা
 setTimeout(()=>t.classList.remove('show'),2600)};
 const camNames=['Orbit','Top','CCTV'];
 document.getElementById('camBtn').onclick=e=>{camMode=(camMode+1)%3;e.target.textContent='Camera: '+camNames[camMode];
-if(camMode===0){camera.position.set(42,38,52);controls.target.set(0,2,0)}};
+if(camMode===0){camera.position.set(-6,36,76);controls.target.set(0,2,0)}};
 document.getElementById('nightBtn').onclick=e=>{night=!night;
 scene.background.set(night?0x0a1628:0x9fc7e8);scene.fog.color.copy(scene.background);
 sun.intensity=night?.35:2.6;e.target.textContent=night?'Day':'Night';applyPhase()};
