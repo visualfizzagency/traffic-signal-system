@@ -7,3 +7,9 @@ Realistic 3D (Three.js) Bijoy Sarani intersection, Dhaka.
 - Metro rail with moving train, signboards (Farmgate/Shahbagh/Mohakhali/Tejgaon), pedestrians, buildings, trees
 - Controls: orbit/top/CCTV camera, night mode, traffic density, Violation Demo button
 Open index.html in a browser.
+
+## Update (23 Dec 2026)
+- 4 switchable CCTV cameras (01–04 buttons in HUD, or keyboard 1–4): inset feed, REC label, active camera cone/LED and main CCTV view all switch; challan ticket names the nearest camera.
+- Realistic MRT-6 style metro: 6 stainless cars, green/red stripe, windows, plug doors, roof AC, bogies, pantograph, destination display, double-track viaduct with parapets, rails, sleepers and catenary.
+- Big banner gantry over Bijoy Sarani + corner billboard with blinking border lights.
+- Realism details: asphalt texture, lane arrows, curb stripes, manholes, drifting clouds, ACES tone mapping.
