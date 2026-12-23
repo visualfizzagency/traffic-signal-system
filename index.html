@@ -1,0 +1,207 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Smart Traffic Signal System — Md Ayub Mondol</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,Arial;background:#07111f;color:#eaf2ff}
+header{padding:18px 22px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;background:#0b1b31;border-bottom:1px solid #1e3a5f}
+h1{margin:0;font-size:clamp(22px,3vw,38px)} .sub{color:#9fb8d8;margin-top:4px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;padding:16px}@media(max-width:900px){main{grid-template-columns:1fr}}
+.card{background:#0d2039;border:1px solid #1e3a5f;border-radius:18px;padding:16px;box-shadow:0 18px 50px #0008}
+canvas{width:100%;height:auto;display:block;border-radius:14px;background:#123}
+button,select,input{font:inherit}button{background:#1677ff;color:white;border:0;border-radius:999px;padding:10px 14px;cursor:pointer;font-weight:700}
+button.secondary{background:#203a5c}button.danger{background:#d92d20}button.good{background:#079455}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:#08172b;border-radius:12px;padding:12px}.stat b{font-size:24px;display:block}.label{color:#9fb8d8;font-size:13px}
+label{display:block;margin:12px 0 5px;color:#c7d9f2}input[type=range]{width:100%}select{width:100%;padding:10px;border-radius:10px;background:#08172b;color:white;border:1px solid #2a4d7a}
+.phase{font-size:20px;font-weight:900}.pill{display:inline-block;padding:5px 10px;border-radius:999px;background:#17365e}
+.log{height:150px;overflow:auto;background:#050e1b;border-radius:12px;padding:10px;font:13px ui-monospace,monospace;color:#b9d6ff}
+small{color:#9fb8d8;line-height:1.5}kbd{background:#1c3556;padding:2px 7px;border-radius:6px}
+</style></head><body>
+<header><div><h1>🚦 Smart Traffic Signal System</h1><div class="sub">4-way intersection • proper phase logic • pedestrian phase • emergency preemption • adaptive timing</div></div><div class="pill" id="clock">--</div></header>
+<main>
+<section class="card">
+<canvas id="cv" width="1000" height="760"></canvas>
+<div class="row">
+<button id="pauseBtn">Pause</button><button class="secondary" id="stepBtn">Step phase</button>
+<button class="good" id="pedBtn">🚶 Pedestrian request</button>
+<button class="danger" id="ambBtn">🚑 Emergency vehicle</button>
+<button class="secondary" id="rushBtn">Rush hour</button><button class="secondary" id="nightBtn">Night mode</button>
+</div>
+<small>Keyboard: <kbd>Space</kbd> pause • <kbd>P</kbd> pedestrian • <kbd>E</kbd> emergency • <kbd>N</kbd> night • <kbd>R</kbd> rush hour</small>
+</section>
+<aside>
+<div class="card">
+<div class="label">Current phase</div><div class="phase" id="phase">—</div>
+<div class="label" id="phaseInfo">—</div>
+<div class="grid" style="margin-top:14px">
+<div class="stat"><span class="label">Cars passed</span><b id="passed">0</b></div>
+<div class="stat"><span class="label">Waiting now</span><b id="waiting">0</b></div>
+<div class="stat"><span class="label">Avg wait</span><b id="avgWait">0s</b></div>
+<div class="stat"><span class="label">Cycle</span><b id="cycle">1</b></div>
+</div>
+<label>Control mode</label>
+<select id="mode"><option value="adaptive">Adaptive (queue sensors)</option><option value="fixed">Fixed time</option><option value="manual">Manual</option></select>
+<label>Traffic density <span id="densityVal"></span></label><input id="density" type="range" min="1" max="10" value="5">
+<label>Green time base <span id="greenVal"></span></label><input id="green" type="range" min="6" max="24" value="12">
+<label>Simulation speed <span id="speedVal"></span></label><input id="speed" type="range" min="1" max="4" step="0.5" value="1">
+<div class="row"><button class="secondary" data-manual="NS">Manual NS green</button><button class="secondary" data-manual="EW">Manual EW green</button></div>
+</div>
+<div class="card" style="margin-top:16px"><b>Controller log</b><div class="log" id="log"></div>
+<small><b>Logic:</b> Green → Yellow (3s) → All-red clearance (2s) → next direction. Pedestrian request is served only after a safe all-red. Emergency preemption safely ends current green through yellow/all-red, then gives priority green. Adaptive mode extends green when that approach has a longer queue.</small></div>
+</aside></main>
+<script>
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const W=1000,H=760,CX=500,CY=380,ROAD=190;
+let paused=false,night=false,rush=false,cars=[],passed=0,cycle=1,totalWait=0,waitSamples=0,lastSpawn=0,pedRequest=false,emergency=null,manualTarget=null;
+let phase={name:'NS_GREEN',t:0,dur:12};
+const $=id=>document.getElementById(id);
+function log(m){const el=$('log');el.innerHTML+=new Date().toLocaleTimeString()+' — '+m+'<br>';el.scrollTop=el.scrollHeight}
+function greenDur(axis){
+ let base=+$('green').value;
+ if($('mode').value==='adaptive'){
+   const q=cars.filter(c=>c.axis===axis&&c.waiting).length;
+   const other=cars.filter(c=>c.axis!==axis&&c.waiting).length;
+   base+=Math.max(-3,Math.min(8,(q-other)*1.2));
+ }
+ return Math.max(6,Math.min(28,base));
+}
+function setPhase(name){
+ phase={name,t:0,dur:name.includes('GREEN')?greenDur(name.slice(0,2)):name.includes('YELLOW')?3:name==='PED'?8:2};
+ $('phase').textContent=name.replaceAll('_',' ');
+ log('Phase → '+name+' ('+phase.dur.toFixed(1)+'s)');
+}
+function nextPhase(){
+ const n=phase.name;
+ if(emergency && !n.startsWith(emergency.axis)){
+   if(n.includes('GREEN'))return setPhase(n.slice(0,2)+'_YELLOW');
+   if(n.includes('YELLOW'))return setPhase('ALL_RED');
+   if(n==='ALL_RED'||n==='PED')return setPhase(emergency.axis+'_GREEN');
+ }
+ if(n==='NS_GREEN')return setPhase('NS_YELLOW');
+ if(n==='EW_GREEN')return setPhase('EW_YELLOW');
+ if(n==='NS_YELLOW'||n==='EW_YELLOW')return setPhase('ALL_RED');
+ if(n==='ALL_RED'){
+   if(pedRequest){pedRequest=false;return setPhase('PED')}
+   cycle++;
+   if(manualTarget){const m=manualTarget;manualTarget=null;return setPhase(m+'_GREEN')}
+   // choose next by previous stored in log-free way: alternate using cycle parity, adaptive queue can override
+   let next=(cycle%2===0)?'EW':'NS';
+   if($('mode').value==='adaptive'){
+     const qNS=cars.filter(c=>c.axis==='NS'&&c.waiting).length,qEW=cars.filter(c=>c.axis==='EW'&&c.waiting).length;
+     if(Math.abs(qNS-qEW)>=4)next=qNS>qEW?'NS':'EW';
+   }
+   return setPhase(next+'_GREEN');
+ }
+ if(n==='PED'){cycle++;return setPhase(cycle%2?'NS_GREEN':'EW_GREEN')}
+}
+function signalFor(axis){
+ if(phase.name===axis+'_GREEN')return'green';
+ if(phase.name===axis+'_YELLOW')return'yellow';
+ return'red';
+}
+const colors=['#ffcf3f','#4cc9f0','#f72585','#80ed99','#ff8fa3','#cdb4db','#ffd6a5','#90e0ef'];
+function spawn(force){
+ const dirs=[
+  {axis:'NS',dir:1,x:CX-48,y:-50,vx:0,vy:1,stop:CY-ROAD/2-42},
+  {axis:'NS',dir:-1,x:CX+48,y:H+50,vx:0,vy:-1,stop:CY+ROAD/2+42},
+  {axis:'EW',dir:1,x:-50,y:CY+48,vx:1,vy:0,stop:CX-ROAD/2-42},
+  {axis:'EW',dir:-1,x:W+50,y:CY-48,vx:-1,vy:0,stop:CX+ROAD/2+42}
+ ];
+ const d=force||dirs[Math.floor(Math.random()*dirs.length)];
+ // avoid spawning into a stopped queue tail
+ if(cars.some(c=>c.axis===d.axis&&c.dir===d.dir&&Math.hypot(c.x-d.x,c.y-d.y)<70))return;
+ cars.push({...d,speed:0,max:105+Math.random()*45,color:colors[Math.floor(Math.random()*colors.length)],wait:0,waiting:false,passedLine:false,emergency:!!force?.emergency});
+}
+function update(dt){
+ phase.t+=dt;
+ if($('mode').value!=='manual'&&phase.t>=phase.dur)nextPhase();
+ if(emergency&&phase.name===emergency.axis+'_GREEN'&&phase.t>7){log('Emergency cleared');emergency=null}
+ const density=+$('density').value*(rush?1.8:1);
+ lastSpawn+=dt;
+ if(lastSpawn>Math.max(.35,2.2-density*.18)){lastSpawn=0;spawn()}
+ cars.forEach(c=>{
+   const sig=signalFor(c.axis);
+   const distToStop=c.axis==='NS'?(c.stop-c.y)*c.dir:(c.stop-c.x)*c.dir;
+   let target=c.max;
+   // queue behind car ahead in same lane
+   const ahead=cars.filter(o=>o!==c&&o.axis===c.axis&&o.dir===c.dir)
+     .map(o=>({o,gap:c.axis==='NS'?(o.y-c.y)*c.dir:(o.x-c.x)*c.dir}))
+     .filter(x=>x.gap>0).sort((a,b)=>a.gap-b.gap)[0];
+   if(ahead&&ahead.gap<78)target=Math.min(target,Math.max(0,(ahead.gap-58)*2.2));
+   if(!c.passedLine&&distToStop>0&&distToStop<150){
+     if(sig==='red'||(sig==='yellow'&&distToStop>55))target=Math.min(target,Math.max(0,(distToStop-8)*1.8));
+   }
+   if(distToStop<=0&&!c.passedLine){c.passedLine=true;passed++;totalWait+=c.wait;waitSamples++}
+   c.speed+=(target-c.speed)*Math.min(1,dt*3.2);
+   if(c.speed<4&&!c.passedLine){c.waiting=true;c.wait+=dt}else c.waiting=false;
+   c.x+=c.vx*c.speed*dt;c.y+=c.vy*c.speed*dt;
+ });
+ cars=cars.filter(c=>c.x>-90&&c.x<W+90&&c.y>-90&&c.y<H+90);
+ $('passed').textContent=passed;
+ $('waiting').textContent=cars.filter(c=>c.waiting).length;
+ $('avgWait').textContent=(waitSamples?(totalWait/waitSamples).toFixed(1):0)+'s';
+ $('cycle').textContent=cycle;
+ $('phaseInfo').textContent='NS: '+signalFor('NS')+' • EW: '+signalFor('EW')+' • '+(phase.dur-phase.t).toFixed(1)+'s left'+(pedRequest?' • pedestrian waiting':'')+(emergency?' • EMERGENCY priority':'');
+ $('clock').textContent=new Date().toLocaleTimeString();
+}
+function rr(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r)}
+function drawSignal(x,y,axis,label){
+ ctx.fillStyle='#111';rr(x-22,y-58,44,116,12);ctx.fill();ctx.strokeStyle='#ddd';ctx.stroke();
+ const sig=signalFor(axis);
+ [['red',-36],['yellow',0],['green',36]].forEach(([col,dy])=>{
+   ctx.beginPath();ctx.arc(x,y+dy,14,0,7);
+   ctx.fillStyle=sig===col?(col==='red'?'#ff2d20':col==='yellow'?'#ffd60a':'#2ee66b'):'#333';
+   if(sig===col){ctx.shadowColor=ctx.fillStyle;ctx.shadowBlur=24}else ctx.shadowBlur=0;
+   ctx.fill();ctx.shadowBlur=0;
+ });
+ ctx.fillStyle='white';ctx.font='bold 13px Arial';ctx.textAlign='center';ctx.fillText(label,x,y+82);
+}
+function draw(){
+ ctx.fillStyle=night?'#0a2e22':'#2e9e5b';ctx.fillRect(0,0,W,H);
+ // blocks/buildings
+ for(let i=0;i<28;i++){const x=(i*173)%W,y=(i*211)%H;if(Math.abs(x-CX)<170||Math.abs(y-CY)<170)continue;ctx.fillStyle=night?'#1b2a44':'#d8e6f5';rr(x,y,72,52,8);ctx.fill();ctx.fillStyle=night?'#ffd60a':'#7fb3e8';for(let j=0;j<6;j++)ctx.fillRect(x+10+j*10,y+12,6,8)}
+ // roads
+ ctx.fillStyle=night?'#222831':'#343a40';ctx.fillRect(CX-ROAD/2,0,ROAD,H);ctx.fillRect(0,CY-ROAD/2,W,ROAD);
+ ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.setLineDash([22,18]);
+ ctx.beginPath();ctx.moveTo(CX,0);ctx.lineTo(CX,CY-ROAD/2);ctx.moveTo(CX,CY+ROAD/2);ctx.lineTo(CX,H);ctx.moveTo(0,CY);ctx.lineTo(CX-ROAD/2,CY);ctx.moveTo(CX+ROAD/2,CY);ctx.lineTo(W,CY);ctx.stroke();ctx.setLineDash([]);
+ // zebra crossings
+ ctx.fillStyle='rgba(255,255,255,.9)';
+ for(let i=-3;i<=3;i++){ctx.fillRect(CX+i*24-8,CY-ROAD/2-34,16,26);ctx.fillRect(CX+i*24-8,CY+ROAD/2+8,16,26);ctx.fillRect(CX-ROAD/2-34,CY+i*24-8,26,16);ctx.fillRect(CX+ROAD/2+8,CY+i*24-8,26,16)}
+ // stop lines
+ ctx.fillStyle='#fff';ctx.fillRect(CX-ROAD/2,CY-ROAD/2-44,ROAD/2,6);ctx.fillRect(CX,CY+ROAD/2+38,ROAD/2,6);ctx.fillRect(CX-ROAD/2-44,CY,6,ROAD/2);ctx.fillRect(CX+ROAD/2+38,CY-ROAD/2,6,ROAD/2);
+ if(phase.name==='PED'){ctx.font='34px Arial';ctx.textAlign='center';const p=(phase.t/phase.dur);ctx.fillText('🚶',CX-120+p*240,CY-ROAD/2-18);ctx.fillText('🚶‍♀️',CX+120-p*240,CY+ROAD/2+42)}
+ cars.forEach(c=>{
+   ctx.save();ctx.translate(c.x,c.y);ctx.rotate(c.axis==='NS'?(c.dir>0?Math.PI/2:-Math.PI/2):(c.dir>0?0:Math.PI));
+   ctx.fillStyle=c.emergency?'#fff':c.color;rr(-28,-16,56,32,9);ctx.fill();
+   ctx.fillStyle='#17365e';rr(-8,-13,24,26,6);ctx.fill();
+   ctx.fillStyle='#111';[[-18,-18],[14,-18],[-18,12],[14,12]].forEach(p=>ctx.fillRect(p[0],p[1],13,7));
+   ctx.fillStyle='#fff8b0';ctx.fillRect(25,-12,5,7);ctx.fillRect(25,5,5,7);
+   if(c.emergency){ctx.fillStyle=Date.now()%500<250?'#ff2d20':'#1677ff';ctx.beginPath();ctx.arc(0,0,9,0,7);ctx.fill()}
+   ctx.restore();
+ });
+ drawSignal(CX-ROAD/2-55,CY-ROAD/2-75,'NS','N-S');
+ drawSignal(CX+ROAD/2+55,CY+ROAD/2+75,'NS','N-S');
+ drawSignal(CX+ROAD/2+75,CY-ROAD/2-55,'EW','E-W');
+ drawSignal(CX-ROAD/2-75,CY+ROAD/2+55,'EW','E-W');
+ ctx.fillStyle='rgba(0,0,0,.55)';rr(18,18,360,58,14);ctx.fill();ctx.fillStyle='white';ctx.font='bold 20px Arial';ctx.textAlign='left';
+ ctx.fillText(phase.name.replaceAll('_',' ')+'  •  '+Math.max(0,phase.dur-phase.t).toFixed(1)+'s',36,54);
+}
+let last=performance.now();
+function loop(now){const dt=Math.min(.05,(now-last)/1000)*+$('speed').value;last=now;if(!paused)update(dt);draw();requestAnimationFrame(loop)}
+function syncLabels(){$('densityVal').textContent='('+$('density').value+')';$('greenVal').textContent='('+$('green').value+'s)';$('speedVal').textContent='('+$('speed').value+'x)'}
+['density','green','speed'].forEach(id=>$(id).oninput=syncLabels);syncLabels();
+$('pauseBtn').onclick=()=>{paused=!paused;$('pauseBtn').textContent=paused?'Resume':'Pause'};
+$('stepBtn').onclick=()=>nextPhase();
+$('pedBtn').onclick=()=>{pedRequest=true;log('Pedestrian request registered — will serve after safe all-red')};
+$('ambBtn').onclick=()=>{
+ const axis=Math.random()<.5?'NS':'EW';emergency={axis};
+ spawn(axis==='NS'?{axis,dir:1,x:CX-48,y:-50,vx:0,vy:1,stop:CY-ROAD/2-42,emergency:true}:{axis,dir:1,x:-50,y:CY+48,vx:1,vy:0,stop:CX-ROAD/2-42,emergency:true});
+ log('Emergency preemption requested for '+axis+' — safe transition started');
+ if(phase.name.includes('GREEN')&&!phase.name.startsWith(axis))setPhase(phase.name.slice(0,2)+'_YELLOW');
+};
+$('rushBtn').onclick=()=>{rush=!rush;$('rushBtn').textContent=rush?'Normal traffic':'Rush hour';log(rush?'Rush hour ON':'Rush hour OFF')};
+$('nightBtn').onclick=()=>{night=!night;$('nightBtn').textContent=night?'Day mode':'Night mode'};
+document.querySelectorAll('[data-manual]').forEach(b=>b.onclick=()=>{manualTarget=b.dataset.manual;$('mode').value='manual';log('Manual target '+manualTarget+' — safe transition');if(phase.name.includes('GREEN'))setPhase(phase.name.slice(0,2)+'_YELLOW');else if(phase.name==='ALL_RED')nextPhase()});
+addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();$('pauseBtn').click()}if(e.key==='p'||e.key==='P')$('pedBtn').click();if(e.key==='e'||e.key==='E')$('ambBtn').click();if(e.key==='n'||e.key==='N')$('nightBtn').click();if(e.key==='r'||e.key==='R')$('rushBtn').click()});
+for(let i=0;i<10;i++)spawn();
+setPhase('NS_GREEN');log('Controller started — adaptive mode');requestAnimationFrame(loop);
+</script></body></html>
